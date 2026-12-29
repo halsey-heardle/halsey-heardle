@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Halsey Heardle</title>
+<style>
+  :root{--bg:#0d0b10;--card:#1a1620;--line:#2e2836;--txt:#f1ecf6;--mut:#9c93a8;--acc:#e0457b;--acc2:#7a5cff;
+    --ok:#2fb55d;--alb:#d9a91a;--bad:#d14343;--skip:#3a3540}
+  *{box-sizing:border-box}
+  body{margin:0;background:radial-gradient(circle at 50% -20%,#3a1430 0,var(--bg) 60%);color:var(--txt);
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100vh}
+  header{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:1px solid var(--line);max-width:640px;margin:0 auto}
+  h1{font-size:1.35rem;margin:0;letter-spacing:.5px}
+  h1 span{color:var(--acc)}
+  .hbtn{background:none;border:1px solid var(--line);color:var(--txt);border-radius:8px;padding:6px 10px;cursor:pointer;font-size:.85rem}
+  .hbtn:hover{border-color:var(--acc)}
+  main{max-width:640px;margin:0 auto;padding:16px 18px 40px}
+  .modes{display:flex;gap:8px;justify-content:center;margin-bottom:10px}
+  .mode{padding:7px 16px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--mut);cursor:pointer;font-weight:600}
+  .mode.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+  .sub{text-align:center;color:var(--mut);font-size:.9rem;margin:4px 0 14px}
+  .rows{display:flex;flex-direction:column;gap:6px;margin-bottom:16px}
+  .row{height:40px;border:1px solid var(--line);border-radius:8px;background:var(--card);display:flex;align-items:center;padding:0 12px;font-size:.92rem;gap:8px}
+  .row.ok{background:var(--ok);border-color:var(--ok)} .row.alb{background:var(--alb);border-color:var(--alb);color:#1a1300}
+  .row.bad{background:var(--bad);border-color:var(--bad)} .row.skip{background:var(--skip);color:var(--mut)}
+  .bar{position:relative;height:14px;background:var(--card);border:1px solid var(--line);border-radius:7px;overflow:hidden}
+  .seg{position:absolute;top:0;bottom:0;background:#3b2a45}
+  .prog{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,var(--acc2),var(--acc));width:0}
+  .tick{position:absolute;top:0;bottom:0;width:1px;background:#555}
+  .times{display:flex;justify-content:space-between;color:var(--mut);font-size:.8rem;margin:5px 0 14px}
+  .play{display:block;margin:0 auto 16px;width:62px;height:62px;border-radius:50%;border:none;background:var(--acc);color:#fff;font-size:1.5rem;cursor:pointer}
+  .play:disabled{opacity:.4;cursor:wait}
+  .search{position:relative}
+  .search input{width:100%;padding:12px 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--txt);font-size:1rem}
+  .search input:focus{outline:2px solid var(--acc)}
+  .sug{position:absolute;left:0;right:0;bottom:100%;margin-bottom:4px;background:var(--card);border:1px solid var(--line);border-radius:10px;max-height:240px;overflow:auto;display:none;z-index:5}
+  .sug div{padding:9px 14px;cursor:pointer;border-bottom:1px solid var(--line);font-size:.92rem}
+  .sug div small{color:var(--mut)} .sug div.act,.sug div:hover{background:#2b2232}
+  .actions{display:flex;justify-content:space-between;margin-top:10px;gap:10px}
+  .btn{flex:1;padding:11px;border-radius:10px;border:none;font-weight:700;cursor:pointer;font-size:.95rem}
+  .skipb{background:var(--skip);color:var(--txt)} .guessb{background:var(--ok);color:#fff}
+  .result{text-align:center;display:none}
+  .result img{width:180px;height:180px;border-radius:12px;box-shadow:0 10px 30px #0008;margin:6px 0}
+  .result h2{margin:6px 0 2px} .result p{margin:2px 0;color:var(--mut)}
+  .grid{font-size:1.5rem;letter-spacing:3px;margin:10px 0}
+  .msg{text-align:center;color:var(--mut);font-size:.9rem;min-height:1.2em;margin:8px 0}
+  footer{text-align:center;color:var(--mut);font-size:.75rem;padding:0 18px 24px;max-width:640px;margin:0 auto}
+  dialog{background:var(--card);color:var(--txt);border:1px solid var(--line);border-radius:14px;max-width:420px;width:92%}
+  dialog::backdrop{background:#000a}
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);text-align:center;gap:6px;margin:10px 0}
+  .stats b{display:block;font-size:1.5rem}
+  .dist div{display:flex;align-items:center;gap:6px;margin:3px 0;font-size:.85rem}
+  .dist span.b{background:var(--acc);padding:2px 6px;border-radius:4px;min-width:22px;text-align:right}
+</style>
+</head>
+<body>
+<header>
+  <button class="hbtn" id="helpBtn">Como jogar</button>
+  <h1>halsey <span>heardle</span></h1>
+  <button class="hbtn" id="statsBtn">Stats</button>
+</header>
+<main>
+  <div class="modes">
+    <button class="mode on" data-m="daily">Diário</button>
+    <button class="mode" data-m="practice">Prática</button>
+  </div>
+  <div class="sub" id="sub"></div>
+  <div class="rows" id="rows"></div>
+  <div class="bar" id="bar"><div class="prog" id="prog"></div></div>
+  <div class="times"><span id="tNow">0:00.0</span><span id="tMax">0:00.1</span></div>
+  <button class="play" id="play" disabled title="Tocar">▶</button>
+  <div class="msg" id="msg">Carregando música…</div>
+  <div id="gameUI">
+    <div class="search">
+      <div class="sug" id="sug"></div>
+      <input id="inp" placeholder="Digite o nome da música…" autocomplete="off">
+    </div>
+    <div class="actions">
+      <button class="btn skipb" id="skip">PULAR (+0.9s)</button>
+      <button class="btn guessb" id="guess">CHUTAR</button>
+    </div>
+  </div>
+  <div class="result" id="result">
+    <img id="art" alt="Capa">
+    <h2 id="rTitle"></h2>
+    <p id="rAlbum"></p>
+    <div class="grid" id="rGrid"></div>
+    <p id="rText"></p>
+    <div class="actions">
+      <button class="btn skipb" id="share">Copiar resultado</button>
+      <button class="btn guessb" id="next" style="display:none">Próxima música</button>
+    </div>
+    <p id="countdown" style="margin-top:10px"></p>
+  </div>
+</main>
+<footer>Áudio: prévias de 30 s da Apple Music / iTunes. Projeto de fã, sem afiliação com a Halsey ou suas gravadoras. Seu progresso fica salvo só no seu navegador.</footer>
+
+<dialog id="help">
+  <h3>Como jogar</h3>
+  <p>Ouça o trecho e adivinhe a música da Halsey em 6 tentativas. Cada erro ou pulo libera um trecho maior: 0,1 s · 1 s · 2 s · 4 s · 10 s · 15 s.</p>
+  <p>🟩 acertou · 🟨 música do mesmo álbum · 🟥 errou · ⬛ pulou</p>
+  <p>Tem uma música nova todo dia à meia-noite (horário local) e um modo prática ilimitado.</p>
+  <button class="btn guessb" onclick="this.closest('dialog').close()">BORA!</button>
+</dialog>
+<dialog id="statsD">
+  <h3>Estatísticas (diário)</h3>
+  <div class="stats" id="statsBox"></div>
+  <div class="dist" id="dist"></div>
+  <button class="btn skipb" style="width:100%;margin-top:10px" onclick="this.closest('dialog').close()">Fechar</button>
+</dialog>
+
+<script>
+const ALBUMS={
+ R93:"Room 93 (EP)",BL:"BADLANDS",HFK:"hopeless fountain kingdom",MANIC:"Manic",
+ IICHL:"If I Can't Have Love, I Want Power",TGI:"The Great Impersonator",SG:"Singles & parcerias"};
+const SONGS=[
+ ["Ghost","BL"],["Hurricane","BL"],["Is There Somewhere","R93"],["Trouble","R93"],["Empty Gold","R93"],
+ ["Castle","BL"],["Hold Me Down","BL"],["New Americana","BL"],["Drive","BL"],["Roman Holiday","BL"],
+ ["Colors","BL"],["Coming Down","BL"],["Haunting","BL"],["Control","BL"],["Young God","BL"],
+ ["Gasoline","BL"],["Strange Love","BL"],["I Walk the Line","BL"],
+ ["100 Letters","HFK"],["Eyes Closed","HFK"],["Heaven in Hiding","HFK"],["Alone","HFK"],["Now or Never","HFK"],
+ ["Sorry","HFK"],["Good Mourning","HFK"],["Lie","HFK"],["Walls Could Talk","HFK"],["Bad at Love","HFK"],
+ ["Hopeless","HFK"],["Strangers","HFK"],["Angel on Fire","HFK"],["Devil in Me","HFK"],["Him & I","HFK"],
+ ["Ashley","MANIC"],["clementine","MANIC"],["Graveyard","MANIC"],["You should be sad","MANIC"],
+ ["Forever ... (is a long time)","MANIC"],["I HATE EVERYBODY","MANIC"],["3am","MANIC"],["Without Me","MANIC"],
+ ["Finally // beautiful stranger","MANIC"],["killing boys","MANIC"],["More","MANIC"],["Still Learning","MANIC"],["929","MANIC"],
+ ["The Tradition","IICHL"],["Bells in Santa Fe","IICHL"],["Easier than Lying","IICHL"],["Lilith","IICHL"],
+ ["Girl is a Gun","IICHL"],["You asked for this","IICHL"],["Darling","IICHL"],["1121","IICHL"],["honey","IICHL"],
+ ["Whispers","IICHL"],["I am not a woman, I'm a god","IICHL"],["The Lighthouse","IICHL"],
+ ["Lonely is the Muse","TGI"],["Panic Attack","TGI"],["Ego","TGI"],["Lucky","TGI"],["Hometown","TGI"],
+ ["Dog Years","TGI"],["Darwinism","TGI"],["The End","TGI"],
+ ["Closer","SG"],["Eastside","SG"],["Nightmare","SG"],["Not Afraid Anymore","SG"],["Die 4 Me","SG"],["So Good","SG"],["Be Kind","SG"]
+];
+const CLIPS=[0.1,1,2,4,10,15], MAXT=6;
+const EPOCH=new Date(2026,11,1); // jogo #1 = 01/12/2026
+const $=id=>document.getElementById(id);
+const norm=s=>s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/\(.*?\)|\[.*?\]/g,"").replace(/[^a-z0-9]/g,"");
+let mode="daily", st, audio=new Audio(), raf=null, track=null, sel=-1;
+
+function rng(seed){return()=>{seed=(seed*1664525+1013904223)%4294967296;return seed/4294967296}}
+function todayKey(){const d=new Date();return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate()}
+function dayNum(){const d=new Date();d.setHours(0,0,0,0);return Math.round((d-EPOCH)/864e5)+1}
+function dailyIndex(){ // permutação fixa para não repetir antes de passar por todas
+  const order=SONGS.map((_,i)=>i), r=rng(20240527);
+  for(let i=order.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[order[i],order[j]]=[order[j],order[i]]}
+  const n=dayNum()-1; return order[((n%order.length)+order.length)%order.length];
+}
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
+const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+
+function fetchTrack(title,cb){
+  const name="cb"+Date.now()+Math.floor(Math.random()*1e4), s=document.createElement("script");
+  const timer=setTimeout(()=>{cleanup();cb(null)},10000);
+  function cleanup(){clearTimeout(timer);delete window[name];s.remove()}
+  window[name]=data=>{cleanup();
+    const t=norm(title);
+    const res=(data.results||[]).filter(r=>r.previewUrl&&/halsey/i.test(r.artistName||""));
+    const best=res.find(r=>norm(r.trackName)===t)||res.find(r=>norm(r.trackName).startsWith(t))||res.find(r=>norm(r.trackName).includes(t));
+    cb(best||null)};
+  s.src="https://itunes.apple.com/search?media=music&entity=song&limit=25&country=BR&term="+encodeURIComponent("Halsey "+title)+"&callback="+name;
+  s.onerror=()=>{cleanup();cb(null)};
+  document.head.appendChild(s);
+}
+
+function newState(idx){return{idx,guesses:[],done:false,won:false}}
+function start(){
+  stop(); track=null; $("play").disabled=true; $("msg").textContent="Carregando música…";
+  if(mode==="daily"){
+    const saved=load("hh_daily",null);
+    st=(saved&&saved.key===todayKey())?saved:Object.assign(newState(dailyIndex()),{key:todayKey()});
+    $("sub").textContent="Diário #"+dayNum();
+  }else{
+    let i;const last=load("hh_last",-1);do{i=Math.floor(Math.random()*SONGS.length)}while(i===last&&SONGS.length>1);
+    save("hh_last",i); st=newState(i); $("sub").textContent="Modo prática · ilimitado";
+  }
+  render();
+  fetchTrack(SONGS[st.idx][0],t=>{
+    if(!t){$("msg").textContent="Não consegui carregar o áudio (verifique a internet). "+(mode==="practice"?"Tentando outra…":"");
+      if(mode==="practice")setTimeout(start,1200);return}
+    track=t; audio.src=t.previewUrl; audio.preload="auto";
+    $("play").disabled=false; $("msg").textContent=st.done?"":"Aperte ▶ para ouvir o trecho";
+    render();
+  });
+}
+function clipLen(){return st.done?30:CLIPS[Math.min(st.guesses.length,MAXT-1)]}
+function fmt(s){const m=Math.floor(s/60),r=(s%60).toFixed(1).padStart(4,"0");return m+":"+r}
+function drawBar(){
+  const bar=$("bar"), max=st.done?30:16; bar.querySelectorAll(".seg,.tick").forEach(e=>e.remove());
+  const seg=document.createElement("div");seg.className="seg";seg.style.left=0;seg.style.width=(clipLen()/max*100)+"%";bar.prepend(seg);
+  if(!st.done)CLIPS.forEach(c=>{const t=document.createElement("div");t.className="tick";t.style.left=(c/max*100)+"%";bar.appendChild(t)});
+  $("tMax").textContent=fmt(clipLen());
+}
+function play(){
+  if(!track)return; if(!audio.paused){stop();return}
+  audio.currentTime=0; const lim=clipLen(), max=st.done?30:16;
+  audio.play().then(()=>{$("play").textContent="■";
+    const tick=()=>{const t=audio.currentTime;$("prog").style.width=Math.min(t,lim)/max*100+"%";$("tNow").textContent=fmt(Math.min(t,lim));
+      if(t>=lim||audio.ended){stop();return} raf=requestAnimationFrame(tick)}; tick();
+  }).catch(()=>{$("msg").textContent="O navegador bloqueou o áudio, tente de novo."});
+}
+function stop(){audio.pause();cancelAnimationFrame(raf);$("play").textContent="▶";$("prog").style.width="0";$("tNow").textContent="0:00.0"}
+
+function submit(kind){
+  if(st.done||!track)return; stop();
+  let g;
+  if(kind==="skip")g={t:"skip",txt:"Pulou"};
+  else{
+    const v=$("inp").value.trim(); if(!v)return;
+    const found=SONGS.find(s=>norm(s[0])===norm(v));
+    if(!found){$("msg").textContent="Escolha uma música da lista 😉";return}
+    const ans=SONGS[st.idx];
+    if(found[0]===ans[0])g={t:"ok",txt:found[0]};
+    else g={t:(found[1]===ans[1]&&ans[1]!=="SG")?"alb":"bad",txt:found[0]};
+  }
+  st.guesses.push(g); $("inp").value=""; hideSug();
+  if(g.t==="ok"){st.done=true;st.won=true}else if(st.guesses.length>=MAXT)st.done=true;
+  if(st.done&&mode==="daily")recordStats();
+  if(mode==="daily")save("hh_daily",st);
+  $("msg").textContent=st.done?"":(g.t==="alb"?"Quase! Mesmo álbum 👀":g.t==="bad"?"Não é essa…":"");
+  render();
+}
+function recordStats(){
+  const s=load("hh_stats",{played:0,wins:0,streak:0,best:0,dist:[0,0,0,0,0,0,0],lastDay:null});
+  s.played++; if(st.won){s.wins++;s.dist[st.guesses.length-1]++;s.streak=(s.lastDay===dayNum()-1?s.streak:0)+1;s.lastDay=dayNum();s.best=Math.max(s.best,s.streak)}
+  else{s.dist[6]++;s.streak=0;s.lastDay=dayNum()}
+  save("hh_stats",s);
+}
+const EMO={ok:"🟩",alb:"🟨",bad:"🟥",skip:"⬛"};
+function gridStr(){return st.guesses.map(g=>EMO[g.t]).join("")+"⬜".repeat(MAXT-st.guesses.length)}
+function render(){
+  $("rows").innerHTML="";
+  for(let i=0;i<MAXT;i++){const d=document.createElement("div"),g=st.guesses[i];d.className="row"+(g?" "+g.t:"");
+    d.textContent=g?(EMO[g.t]+" "+g.txt):"";$("rows").appendChild(d)}
+  const n=st.guesses.length; if(!st.done&&n<MAXT-1){$("skip").textContent="PULAR (+"+(Math.round((CLIPS[n+1]-CLIPS[n])*10)/10).toString().replace(".",",")+"s)"}else $("skip").textContent="PULAR";
+  drawBar();
+  $("gameUI").style.display=st.done?"none":"block"; $("result").style.display=st.done?"block":"none";
+  if(st.done){
+    const ans=SONGS[st.idx];
+    $("rTitle").textContent=track?track.trackName:ans[0];
+    $("rAlbum").textContent=track?track.collectionName:ALBUMS[ans[1]];
+    if(track){$("art").src=track.artworkUrl100.replace("100x100","400x400");$("art").style.display="inline-block"}else $("art").style.display="none";
+    $("rGrid").textContent=gridStr();
+    $("rText").textContent=st.won?("Você acertou em "+CLIPS[st.guesses.length-1].toString().replace(".",",")+" s! 🎉"):"Não foi dessa vez 💔";
+    $("next").style.display=mode==="practice"?"block":"none";
+    $("msg").textContent=track?"Aperte ▶ para ouvir a prévia completa":"";
+    if(mode==="daily")countdown();else $("countdown").textContent="";
+  }
+}
+let cdT;function countdown(){clearInterval(cdT);const f=()=>{const n=new Date(),m=new Date(n);m.setHours(24,0,0,0);
+  const s=Math.floor((m-n)/1000);$("countdown").textContent="Próxima música em "+[s/3600,s%3600/60,s%60].map(x=>String(Math.floor(x)).padStart(2,"0")).join(":")};f();cdT=setInterval(f,1000)}
+
+// autocomplete
+function showSug(){
+  const q=norm($("inp").value), box=$("sug"); sel=-1;
+  if(!q){hideSug();return}
+  const list=SONGS.filter(s=>norm(s[0]).includes(q)||norm(ALBUMS[s[1]]).includes(q)).slice(0,8);
+  box.innerHTML=""; if(!list.length){hideSug();return}
+  list.forEach(s=>{const d=document.createElement("div");d.innerHTML="";d.append(s[0]+" ");const sm=document.createElement("small");sm.textContent="· Halsey";d.appendChild(sm);
+    d.onmousedown=e=>{e.preventDefault();$("inp").value=s[0];hideSug()};box.appendChild(d)});
+  box.style.display="block";
+}
+function hideSug(){$("sug").style.display="none"}
+$("inp").addEventListener("input",showSug);
+$("inp").addEventListener("blur",()=>setTimeout(hideSug,100));
+$("inp").addEventListener("keydown",e=>{
+  const items=[...$("sug").children];
+  if(e.key==="ArrowDown"||e.key==="ArrowUp"){if(!items.length)return;e.preventDefault();sel=(sel+(e.key==="ArrowDown"?1:-1)+items.length)%items.length;
+    items.forEach((x,i)=>x.classList.toggle("act",i===sel))}
+  else if(e.key==="Enter"){e.preventDefault(); if(sel>=0&&items[sel]&&$("sug").style.display==="block"){$("inp").value=items[sel].firstChild.textContent.trim();hideSug()}else submit("guess")}
+  else if(e.key==="Escape")hideSug();
+});
+$("play").onclick=play; $("skip").onclick=()=>submit("skip"); $("guess").onclick=()=>submit("guess"); $("next").onclick=start;
+$("share").onclick=()=>{const t="Halsey Heardle "+(mode==="daily"?"#"+dayNum():"(prática)")+"\n🔊"+gridStr();
+  navigator.clipboard?.writeText(t).then(()=>$("msg").textContent="Copiado! ✨",()=>$("msg").textContent=t)};
+document.querySelectorAll(".mode").forEach(b=>b.onclick=()=>{document.querySelectorAll(".mode").forEach(x=>x.classList.remove("on"));b.classList.add("on");mode=b.dataset.m;start()});
+$("helpBtn").onclick=()=>$("help").showModal();
+$("statsBtn").onclick=()=>{const s=load("hh_stats",{played:0,wins:0,streak:0,best:0,dist:[0,0,0,0,0,0,0]});
+  $("statsBox").innerHTML=[["Jogos",s.played],["% vitórias",s.played?Math.round(s.wins/s.played*100):0],["Sequência",s.streak],["Recorde",s.best]].map(x=>"<div><b>"+x[1]+"</b>"+x[0]+"</div>").join("");
+  const mx=Math.max(1,...s.dist);$("dist").innerHTML=s.dist.map((v,i)=>"<div><span style='width:22px'>"+(i<6?i+1:"✗")+"</span><span class='b' style='width:"+(8+v/mx*85)+"%'>"+v+"</span></div>").join("");
+  $("statsD").showModal()};
+if(!load("hh_seen",false)){$("help").showModal();save("hh_seen",true)}
+start();
+</script>
+</body>
+</html>
