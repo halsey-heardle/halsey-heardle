@@ -111,6 +111,7 @@
 </dialog>
 
 <script>
+const SITE_URL="https://halsey-heardle.github.io/halsey-heardle/";
 const ALBUMS={
  R93:"Room 93 (EP)",BL:"BADLANDS",HFK:"hopeless fountain kingdom",MANIC:"Manic",
  IICHL:"If I Can't Have Love, I Want Power",TGI:"The Great Impersonator",SG:"Singles & parcerias"};
@@ -256,7 +257,7 @@ function showSug(){
   if(!q){hideSug();return}
   const list=SONGS.filter(s=>norm(s[0]).includes(q)||norm(ALBUMS[s[1]]).includes(q)).slice(0,8);
   box.innerHTML=""; if(!list.length){hideSug();return}
-  list.forEach(s=>{const d=document.createElement("div");d.innerHTML="";d.append(s[0]+" ");const sm=document.createElement("small");sm.textContent="· Halsey";d.appendChild(sm);
+  list.forEach(s=>{const d=document.createElement("div");d.append(s[0]+" ");const sm=document.createElement("small");sm.textContent="· Halsey";d.appendChild(sm);
     d.onmousedown=e=>{e.preventDefault();$("inp").value=s[0];hideSug()};box.appendChild(d)});
   box.style.display="block";
 }
@@ -271,7 +272,7 @@ $("inp").addEventListener("keydown",e=>{
   else if(e.key==="Escape")hideSug();
 });
 $("play").onclick=play; $("skip").onclick=()=>submit("skip"); $("guess").onclick=()=>submit("guess"); $("next").onclick=start;
-$("share").onclick=()=>{const t="Halsey Heardle "+(mode==="daily"?"#"+dayNum():"(prática)")+"\n🔊"+gridStr();
+$("share").onclick=()=>{const t="Halsey Heardle "+(mode==="daily"?"#"+dayNum():"(prática)")+"\n🔊"+gridStr()+"\n\n"+SITE_URL;
   navigator.clipboard?.writeText(t).then(()=>$("msg").textContent="Copiado! ✨",()=>$("msg").textContent=t)};
 document.querySelectorAll(".mode").forEach(b=>b.onclick=()=>{document.querySelectorAll(".mode").forEach(x=>x.classList.remove("on"));b.classList.add("on");mode=b.dataset.m;start()});
 $("helpBtn").onclick=()=>$("help").showModal();
